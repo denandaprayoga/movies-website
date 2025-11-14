@@ -1,44 +1,42 @@
-function getData(url, success, error) {
-  // Membuat objek XMLHttpRequest
-  const xhr = new XMLHttpRequest();
+const btnSearch = document.querySelector(".search-button");
+btnSearch.addEventListener("click", async function () {
+  const keyword = document.querySelector(".input-keyword").value;
+  const movies = await getMovies(keyword);
+  updateUI(movies);
+});
 
-  // Menentukan method dan URL tujuan
-  xhr.open("GET", url);
+//event binding
+document.addEventListener("click", async function (e) {
+  if (e.target.classList.contains("movie-detail-button")) {
+    const imdbid = e.target.dataset.imdbid;
+    const moviesDetails = await getMovieDetail(imdbid);
+    updateUIDetail(moviesDetails);
+  }
+});
 
-  // Event handler ketika request berubah status
-  xhr.onreadystatechange = function () {
-    // Cek jika request selesai
-    if (xhr.readyState === 4) {
-      // Status 200 artinya sukses
-      if (xhr.status === 200) {
-        // Kirim hasil respon ke callback 'success'
-        success(JSON.parse(xhr.responseText));
-      } else {
-        // Kirim error jika gagal
-        error(xhr.statusText);
-      }
-    }
-  };
-
-  // Mengirim request ke server
-  xhr.send();
+function getMovieDetail(imdbID) {
+  return fetch("http://www.omdbapi.com/?apikey=f71819b8&i=" + imdbID)
+    .then((response) => response.json())
+    .then((m) => m);
 }
 
-function getMovieDetail(url, success, error) {
-  const xhr = new XMLHttpRequest();
+function updateUIDetail(m) {
+  const modalBody = document.querySelector(".modal-body");
+  modalBody.innerHTML = movieDetailModal(m);
+}
 
-  xhr.open("GET", url);
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState === 4) {
-      if (xhr.status === 200) {
-        success(JSON.parse(xhr.responseText));
-      } else {
-        error(xhr.statusText);
-      }
-    }
-  };
+function getMovies(keyword) {
+  return fetch("http://www.omdbapi.com/?apikey=f71819b8&s=" + keyword)
+    .then((response) => response.json())
+    .then((response) => response.Search);
+}
 
-  xhr.send();
+function updateUI(movies) {
+  let cards = "";
+  movies.forEach((m) => {
+    cards += addCards(m);
+  });
+  document.querySelector(".container-cards").innerHTML = cards;
 }
 
 function addCards(m) {
@@ -81,47 +79,3 @@ function movieDetailModal(m) {
               </div>
             </div>`;
 }
-
-const btnSearch = document.querySelector(".search-button");
-btnSearch.addEventListener("click", function () {
-  getData(
-    "http://www.omdbapi.com/?apikey=f71819b8&s=" +
-      document.querySelector(".input-keyword").value,
-    (response) => {
-      const movies = response.Search;
-      let cards = "";
-      const containerCards =
-        document.getElementsByClassName("container-cards")[0];
-      movies.forEach((m) => {
-        cards += addCards(m);
-      });
-      containerCards.innerHTML = cards;
-
-      document.addEventListener("click", function (e) {
-        if (e.target.classList.contains("movie-detail-button")) {
-          e.preventDefault(); // supaya href="#" tidak reload halaman
-          getMovieDetail(
-            "http://www.omdbapi.com/?apikey=f71819b8&i=" +
-              e.target.dataset.imdbid,
-            (m) => {
-              const movieDetail = movieDetailModal(m);
-              document.querySelector(".modal-body").innerHTML = movieDetail;
-            }
-          );
-
-          // Tampilkan modal (jika belum otomatis)
-          const modalEl = document.getElementById("movieDetailModal");
-          // jika belum ada instance, buat; kalau ada ambil yang sudah ada
-          const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-
-          // tampilkan modal
-          modal.show();
-
-          // tutup modal (misal dari tombol custom)
-          modal.hide();
-        }
-      });
-    },
-    (error) => console.log(error)
-  );
-});
